@@ -18,7 +18,9 @@
 /* ===== BASE ===== */
 *, *::before, *::after { box-sizing: border-box; }
 
-html { scroll-behavior: smooth; }
+/* scroll-padding keeps section headings clear of the sticky navbar when jumping
+   to #links; --nav-height is set from the real navbar height in script.js. */
+html { scroll-behavior: smooth; scroll-padding-top: var(--nav-height, 108px); }
 
 body {
   font-family: 'DM Sans', sans-serif;

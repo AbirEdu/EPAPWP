@@ -618,7 +618,9 @@ document.addEventListener('DOMContentLoaded', () => {
   const links = document.querySelectorAll('.navbar-nav .nav-link');
   window.addEventListener('scroll', () => {
     let cur = '';
-    secs.forEach(s => { if (window.scrollY >= s.offsetTop - 80) cur = s.id; });
+    // Section just below the navbar; matches scroll-padding-top in styles.css
+    const line = document.getElementById('mainNav').getBoundingClientRect().bottom + 10;
+    secs.forEach(s => { if (s.getBoundingClientRect().top <= line) cur = s.id; });
     links.forEach(l => { l.classList.toggle('active', l.getAttribute('href') === `#${cur}`); });
   });
 
@@ -647,6 +649,43 @@ function showToast(msg, type = 'success') {
   document.body.appendChild(t);
   setTimeout(() => { t.style.transition = 'opacity .3s'; t.style.opacity = '0'; setTimeout(() => t.remove(), 300); }, 4000);
 }
+
+// ══════════════════════════════════════════
+// MOBILE MENU — close after choosing an option
+// ══════════════════════════════════════════
+(function initMobileMenu() {
+  const nav = document.getElementById('mainNav');
+  const menu = document.getElementById('navbarNav');
+  if (!nav || !menu) return;
+
+  // Measured only while the menu is closed, so an open menu doesn't count.
+  const setNavHeight = () => {
+    if (menu.classList.contains('show') || menu.classList.contains('collapsing')) return;
+    document.documentElement.style.setProperty('--nav-height', `${nav.offsetHeight}px`);
+  };
+  setNavHeight();
+  window.addEventListener('load', setNavHeight);
+  window.addEventListener('resize', setNavHeight);
+
+  menu.addEventListener('click', (e) => {
+    const item = e.target.closest('a.nav-link, button');
+    if (!item || !menu.classList.contains('show')) return; // desktop, or already closed
+
+    // The open menu pushes the page down, so scroll only once it has closed;
+    // otherwise the page lands well past the chosen section.
+    const hash = item.getAttribute('href');
+    const target = hash?.startsWith('#') && document.querySelector(hash);
+    if (target) {
+      e.preventDefault();
+      menu.addEventListener('hidden.bs.collapse', () => {
+        setNavHeight();
+        history.pushState(null, '', hash);
+        target.scrollIntoView();
+      }, { once: true });
+    }
+    bootstrap.Collapse.getOrCreateInstance(menu, { toggle: false }).hide();
+  }, true); // capture: the Admin button's handler stops the event bubbling up here
+})();
 
 // ══════════════════════════════════════════
 // VIDEO FEEDBACK RECORDER
