@@ -701,14 +701,18 @@ async function openCamera() {
   updateFlipButton();
 }
 
+// Both helpers tolerate the button being absent: a browser can run this script
+// against an older cached index.html, and an error here would stop everything
+// below it (including the feedback wall) from loading.
 function updateFlipButton() {
-  document.getElementById('flipCameraLabel').textContent = facingMode === 'user' ? 'Front camera' : 'Back camera';
+  const label = document.getElementById('flipCameraLabel');
+  if (label) label.textContent = facingMode === 'user' ? 'Front camera' : 'Back camera';
   // Mirror the live view for selfies only; a mirrored back camera looks wrong.
   document.getElementById('videoPreview').classList.toggle('no-mirror', facingMode === 'environment');
 }
 
 function showFlipButton(show) {
-  document.getElementById('btnFlipCamera').classList.toggle('d-none', !(show && CAN_FLIP_CAMERA));
+  document.getElementById('btnFlipCamera')?.classList.toggle('d-none', !(show && CAN_FLIP_CAMERA));
 }
 
 // Works before recording and during the countdown. Not mid-recording:
