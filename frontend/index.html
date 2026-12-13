@@ -396,31 +396,6 @@
   <!-- FEEDBACK -->
   <section id="feedback" class="section-pad bg-white">
     <div class="container">
-      <div class="section-header text-center mb-4">
-        <span class="section-label">What Patrons Say</span>
-        <h2 class="section-title">Voices of Our Patrons</h2>
-      </div>
-      <div class="fbwall-layout" id="fbWallLayout">
-        <div class="fbwall-videos fbwall-videos-left" id="fbVideosLeft"><div class="fbwall-loading"><i class="bi bi-hourglass-split"></i> Loading...</div></div>
-        <div class="fbwall-postits" id="fbPostits"><div class="fbwall-loading"><i class="bi bi-hourglass-split"></i> Loading...</div></div>
-        <div class="fbwall-videos fbwall-videos-right" id="fbVideosRight"><div class="fbwall-loading"><i class="bi bi-hourglass-split"></i> Loading...</div></div>
-      </div>
-      <div class="fbwall-pagination-row">
-        <div class="fbwall-pagination d-none" id="fbVideosPagination">
-          <span class="fbwall-page-label"><i class="bi bi-camera-video-fill"></i> Videos</span>
-          <button type="button" class="fbwall-page-arrow" id="fbVideosPrev" aria-label="Previous videos"><i class="bi bi-chevron-left"></i></button>
-          <span class="fbwall-page-indicator" id="fbVideosPageIndicator">1 / 1</span>
-          <button type="button" class="fbwall-page-arrow" id="fbVideosNext" aria-label="Next videos"><i class="bi bi-chevron-right"></i></button>
-        </div>
-        <div class="fbwall-pagination-divider d-none" id="fbwallPaginationDivider"></div>
-        <div class="fbwall-pagination d-none" id="fbPostitsPagination">
-          <span class="fbwall-page-label"><i class="bi bi-chat-square-text-fill"></i> Feedback</span>
-          <button type="button" class="fbwall-page-arrow" id="fbPostitsPrev" aria-label="Previous feedback"><i class="bi bi-chevron-left"></i></button>
-          <span class="fbwall-page-indicator" id="fbPostitsPageIndicator">1 / 1</span>
-          <button type="button" class="fbwall-page-arrow" id="fbPostitsNext" aria-label="Next feedback"><i class="bi bi-chevron-right"></i></button>
-        </div>
-      </div>
-      <div class="text-center mt-2 mb-5"><div class="fb-wall-divider"></div></div>
       <div class="section-header text-center mb-5">
         <span class="section-label">Your Voice</span>
         <h2 class="section-title">Share Your Feedback</h2>
@@ -465,6 +440,9 @@
             </div>
             <video id="videoPreview" autoplay muted playsinline class="d-none"></video>
             <video id="videoPlayback" controls class="d-none"></video>
+            <button type="button" class="flip-camera-btn d-none" id="btnFlipCamera" onclick="flipCamera()" title="Switch camera">
+              <i class="bi bi-arrow-repeat"></i> <span id="flipCameraLabel">Front camera</span>
+            </button>
             <div class="rec-indicator d-none" id="recIndicator">
               <span class="rec-dot"></span>
               <span id="recTimer">00:00</span>
@@ -494,6 +472,31 @@
           <div id="videoStatus" class="text-center small text-muted mt-2"></div>
         </div>
 
+      </div>
+      <div class="text-center mt-5 mb-5"><div class="fb-wall-divider"></div></div>
+      <div class="section-header text-center mb-4">
+        <span class="section-label">What Patrons Say</span>
+        <h2 class="section-title">Voices of Our Patrons</h2>
+      </div>
+      <div class="fbwall-layout" id="fbWallLayout">
+        <div class="fbwall-videos fbwall-videos-left" id="fbVideosLeft"><div class="fbwall-loading"><i class="bi bi-hourglass-split"></i> Loading...</div></div>
+        <div class="fbwall-postits" id="fbPostits"><div class="fbwall-loading"><i class="bi bi-hourglass-split"></i> Loading...</div></div>
+        <div class="fbwall-videos fbwall-videos-right" id="fbVideosRight"><div class="fbwall-loading"><i class="bi bi-hourglass-split"></i> Loading...</div></div>
+      </div>
+      <div class="fbwall-pagination-row">
+        <div class="fbwall-pagination d-none" id="fbVideosPagination">
+          <span class="fbwall-page-label"><i class="bi bi-camera-video-fill"></i> Videos</span>
+          <button type="button" class="fbwall-page-arrow" id="fbVideosPrev" aria-label="Previous videos"><i class="bi bi-chevron-left"></i></button>
+          <span class="fbwall-page-indicator" id="fbVideosPageIndicator">1 / 1</span>
+          <button type="button" class="fbwall-page-arrow" id="fbVideosNext" aria-label="Next videos"><i class="bi bi-chevron-right"></i></button>
+        </div>
+        <div class="fbwall-pagination-divider d-none" id="fbwallPaginationDivider"></div>
+        <div class="fbwall-pagination d-none" id="fbPostitsPagination">
+          <span class="fbwall-page-label"><i class="bi bi-chat-square-text-fill"></i> Feedback</span>
+          <button type="button" class="fbwall-page-arrow" id="fbPostitsPrev" aria-label="Previous feedback"><i class="bi bi-chevron-left"></i></button>
+          <span class="fbwall-page-indicator" id="fbPostitsPageIndicator">1 / 1</span>
+          <button type="button" class="fbwall-page-arrow" id="fbPostitsNext" aria-label="Next feedback"><i class="bi bi-chevron-right"></i></button>
+        </div>
       </div>
     </div>
   </section>
@@ -602,14 +605,14 @@
               <label class="form-label fw-semibold">Username</label>
               <div class="input-icon-wrap">
                 <i class="bi bi-person input-icon"></i>
-                <input type="text" class="form-control input-with-icon" id="adminLoginUser" placeholder="admin" autocomplete="username" required>
+                <input type="text" class="form-control input-with-icon" id="adminLoginUser" autocomplete="username" required>
               </div>
             </div>
             <div class="mb-3">
               <label class="form-label fw-semibold">Password</label>
               <div class="input-icon-wrap">
                 <i class="bi bi-lock input-icon"></i>
-                <input type="password" class="form-control input-with-icon" id="adminLoginPass" placeholder="••••••••" autocomplete="current-password" required>
+                <input type="password" class="form-control input-with-icon" id="adminLoginPass" autocomplete="current-password" required>
                 <button type="button" class="btn-eye" onclick="togglePwd('adminLoginPass', this)"><i class="bi bi-eye"></i></button>
               </div>
             </div>

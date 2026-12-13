@@ -1669,6 +1669,27 @@ nav#mainNav .btn-join {
 #videoPreview {
   transform: scaleX(-1);
 }
+#videoPreview.no-mirror {
+  transform: none;
+}
+
+/* Front/back camera switch (touch devices only). Sits above the countdown
+   overlay so it stays tappable during the pre-roll. */
+.flip-camera-btn {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 7;
+  min-height: 44px;
+  padding: 8px 16px;
+  border: 1px solid rgba(255,255,255,0.35);
+  border-radius: 22px;
+  background: rgba(0,0,0,0.65);
+  color: #fff;
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+.flip-camera-btn:disabled { opacity: 0.5; }
 
 /* Centred placeholder with icon */
 .video-placeholder {

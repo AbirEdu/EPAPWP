@@ -661,12 +661,89 @@ let countdownTimer = null;
 const MAX_SECONDS = 120; // 2-minute limit
 const COUNTDOWN_SECONDS = 5;
 
+// getUserMedia fails for several unrelated reasons; tell the visitor which one.
+function cameraErrorMessage(err) {
+  // Browsers hide mediaDevices entirely on non-HTTPS pages (localhost excepted).
+  if (!window.isSecureContext) {
+    return 'Recording only works on a secure (https://) page. Please open the site using https:// and try again.';
+  }
+  if (!navigator.mediaDevices?.getUserMedia) {
+    return 'This browser does not support video recording. Please try the latest Chrome, Safari, Edge or Firefox.';
+  }
+  switch (err.name) {
+    case 'NotAllowedError':
+      return 'Camera or microphone access is blocked. Allow both for this site from the icon beside the web address, then reload the page. If they are already allowed, check that your device settings let this browser use them.';
+    case 'NotFoundError':
+      return 'No camera or microphone was found. Recording needs both, so please connect them and try again.';
+    case 'NotReadableError':
+    case 'AbortError':
+      return 'Your camera or microphone could not be started. Please close other apps that may be using it (Zoom, Teams, FaceTime) and try again.';
+    default:
+      return 'The camera could not be started. Please reload the page and try again, or send written feedback instead.';
+  }
+}
+
+// Phones/tablets only: laptops and desktops have no front/back camera pair.
+const CAN_FLIP_CAMERA = navigator.maxTouchPoints > 0 && window.matchMedia('(pointer: coarse)').matches;
+let facingMode = 'user'; // 'user' = front, 'environment' = back
+
+async function openCamera() {
+  // A plain facingMode is a preference, not a requirement, so a device without
+  // that camera still opens the one it has instead of failing.
+  stream = await navigator.mediaDevices.getUserMedia({
+    video: CAN_FLIP_CAMERA ? { facingMode } : true,
+    audio: true,
+  });
+  // Trust what the device actually opened over what was asked for.
+  const actual = stream.getVideoTracks()[0]?.getSettings?.().facingMode;
+  if (actual === 'user' || actual === 'environment') facingMode = actual;
+  document.getElementById('videoPreview').srcObject = stream;
+  updateFlipButton();
+}
+
+function updateFlipButton() {
+  document.getElementById('flipCameraLabel').textContent = facingMode === 'user' ? 'Front camera' : 'Back camera';
+  // Mirror the live view for selfies only; a mirrored back camera looks wrong.
+  document.getElementById('videoPreview').classList.toggle('no-mirror', facingMode === 'environment');
+}
+
+function showFlipButton(show) {
+  document.getElementById('btnFlipCamera').classList.toggle('d-none', !(show && CAN_FLIP_CAMERA));
+}
+
+// Works before recording and during the countdown. Not mid-recording:
+// MediaRecorder stops when the stream's tracks are replaced.
+window.flipCamera = async function () {
+  facingMode = facingMode === 'user' ? 'environment' : 'user';
+  updateFlipButton();
+  if (!countdownTimer) return; // camera not open yet; Record will use the new choice
+
+  clearInterval(countdownTimer);
+  countdownTimer = null;
+  const btn = document.getElementById('btnFlipCamera');
+  btn.disabled = true;
+  cleanupStream(); // phones can't open the second camera until the first is released
+  try {
+    await openCamera();
+    runCountdown(COUNTDOWN_SECONDS, beginActualRecording);
+  } catch (err) {
+    console.error('Could not switch camera:', err);
+    resetVideoUI();
+    document.getElementById('videoStatus').innerHTML = `<span class="text-danger">\u26a0\ufe0f ${cameraErrorMessage(err)}</span>`;
+  } finally {
+    btn.disabled = false;
+  }
+};
+
+showFlipButton(true);
+
 window.startRecording = async function () {
   const status = document.getElementById('videoStatus');
   try {
-    stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+    await openCamera();
   } catch (err) {
-    status.innerHTML = '<span class="text-danger">\u26a0\ufe0f Camera/microphone access denied. Please allow access in your browser settings.</span>';
+    console.error('Video recorder could not start:', err);
+    status.innerHTML = `<span class="text-danger">\u26a0\ufe0f ${cameraErrorMessage(err)}</span>`;
     return;
   }
 
@@ -674,7 +751,6 @@ window.startRecording = async function () {
   document.getElementById('videoPlaceholder').classList.add('d-none');
   document.getElementById('videoPlayback').classList.add('d-none');
   preview.classList.remove('d-none');
-  preview.srcObject = stream;
 
   // Hide the record button immediately so it can't be double-clicked while
   // the pre-roll countdown is running (mediaRecorder doesn't exist yet).
@@ -715,6 +791,7 @@ function restartCountdownPop(el) {
 
 function beginActualRecording() {
   const status = document.getElementById('videoStatus');
+  showFlipButton(false);
   recordedChunks = [];
   mediaRecorder = new MediaRecorder(stream, { mimeType: getSupportedMimeType() });
   mediaRecorder.ondataavailable = (e) => { if (e.data.size > 0) recordedChunks.push(e.data); };
@@ -830,6 +907,7 @@ function resetVideoUI() {
   document.getElementById('btnStop').classList.add('d-none');
   document.getElementById('btnRetake').classList.add('d-none');
   document.getElementById('btnSend').classList.add('d-none');
+  showFlipButton(true);
 }
 
 function cleanupStream() {
