@@ -189,7 +189,7 @@
           <div class="admin-card-body">
             <form id="announcementForm">
               <div class="mb-3">
-                <label class="form-label">Message</label>
+                <label class="form-label">Message <span class="text-danger">*</span></label>
                 <textarea class="form-control" name="message" rows="2" maxlength="200" placeholder="e.g. Celebrating 10 Years of Ekalavya Performing Arts!" required></textarea>
                 <div class="form-text">Shown once per visitor until dismissed; editing the message re-shows it to everyone.</div>
               </div>
@@ -295,10 +295,10 @@
               <div class="admin-card-header"><h6><i class="bi bi-person-plus me-1"></i>Create Admin User</h6></div>
               <div class="admin-card-body">
                 <form id="createUserForm">
-                  <div class="mb-3"><label class="form-label">Full Name</label><input type="text" class="form-control" name="full_name" placeholder="Full Name" required></div>
-                  <div class="mb-3"><label class="form-label">Username</label><input type="text" class="form-control" name="username" placeholder="username" required></div>
+                  <div class="mb-3"><label class="form-label">Full Name <span class="text-danger">*</span></label><input type="text" class="form-control" name="full_name" placeholder="Full Name" required></div>
+                  <div class="mb-3"><label class="form-label">Username <span class="text-danger">*</span></label><input type="text" class="form-control" name="username" placeholder="username" required></div>
                   <div class="mb-3">
-                    <label class="form-label">Password</label>
+                    <label class="form-label">Password <span class="text-danger">*</span></label>
                     <div class="input-icon-wrap">
                       <input type="password" class="form-control" name="password" placeholder="Min 8 chars" required minlength="8">
                       <button type="button" class="btn-eye" onclick="togglePwd('createUserForm [name=password]',this)"><i class="bi bi-eye"></i></button>
@@ -331,6 +331,7 @@
               </div>
               <div class="admin-card-body">
                 <form id="adminRegForm" novalidate>
+                  <p class="small text-muted mb-3">Fields marked <span class="text-danger">*</span> are mandatory</p>
 
                   <h6 class="admin-form-section"><i class="bi bi-person me-2"></i>Personal Information</h6>
                   <div class="row g-3 mb-4">
@@ -354,7 +355,7 @@
                     <div class="col-12"><label class="form-label">Permanent Address</label><textarea class="form-control" name="permanent_address" rows="2"></textarea></div>
                   </div>
 
-                  <h6 class="admin-form-section"><i class="bi bi-star me-2"></i>Areas of Interest</h6>
+                  <h6 class="admin-form-section"><i class="bi bi-star me-2"></i>Areas of Interest<span class="text-danger ms-1">*</span></h6>
                   <div class="row g-2 mb-4">
                     <div class="col-6 col-md-4"><input type="checkbox" class="btn-check" id="a_acting" name="interests" value="Acting" autocomplete="off"><label class="btn interest-label w-100" for="a_acting"><i class="bi bi-masks-theater me-1"></i>Acting</label></div>
                     <div class="col-6 col-md-4"><input type="checkbox" class="btn-check" id="a_dance" name="interests" value="Dance" autocomplete="off"><label class="btn interest-label w-100" for="a_dance"><i class="bi bi-person-arms-up me-1"></i>Dance</label></div>

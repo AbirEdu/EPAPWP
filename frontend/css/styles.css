@@ -1842,6 +1842,10 @@ nav#mainNav .btn-join {
     grid-template-columns: 1fr;
     gap: 28px;
   }
+  /* Stacked layout: video feedback first, then written */
+  .fb-col-video { order: 1; }
+  .fb-divider   { order: 2; }
+  .fb-col-text  { order: 3; }
   .fb-divider {
     width: 100%;
     height: 1px;
