@@ -722,22 +722,40 @@ function cameraErrorMessage(err) {
   }
 }
 
-// Phones/tablets only: laptops and desktops have no front/back camera pair.
-const CAN_FLIP_CAMERA = navigator.maxTouchPoints > 0 && window.matchMedia('(pointer: coarse)').matches;
+// Offered on touch devices and on any phone/tablet-width screen. Checked each
+// time rather than once at load, so resizing or rotating is picked up.
+function canFlipCamera() {
+  return window.matchMedia('(any-pointer: coarse), (max-width: 991px)').matches;
+}
+let flipButtonWanted = true; // false while recording or reviewing
 let facingMode = 'user'; // 'user' = front, 'environment' = back
 
+// Resolves to false if the back camera was asked for but the device has only one.
 async function openCamera() {
   // A plain facingMode is a preference, not a requirement, so a device without
   // that camera still opens the one it has instead of failing.
   stream = await navigator.mediaDevices.getUserMedia({
-    video: CAN_FLIP_CAMERA ? { facingMode } : true,
+    video: canFlipCamera() ? { facingMode } : true,
     audio: true,
   });
   // Trust what the device actually opened over what was asked for.
+  const wanted = facingMode;
   const actual = stream.getVideoTracks()[0]?.getSettings?.().facingMode;
-  if (actual === 'user' || actual === 'environment') facingMode = actual;
+  if (actual === 'user' || actual === 'environment') {
+    facingMode = actual;
+  } else if (facingMode === 'environment') {
+    // Webcams don't report a direction; with just one camera there is no back one.
+    const devices = await navigator.mediaDevices.enumerateDevices().catch(() => []);
+    if (devices.filter(d => d.kind === 'videoinput').length === 1) facingMode = 'user';
+  }
   document.getElementById('videoPreview').srcObject = stream;
   updateFlipButton();
+  return facingMode === wanted;
+}
+
+function countdownStatus(gotCamera) {
+  document.getElementById('videoStatus').textContent =
+    gotCamera ? 'Get ready...' : 'No back camera found, so the front camera is being used. Get ready...';
 }
 
 // Both helpers tolerate the button being absent: a browser can run this script
@@ -751,8 +769,10 @@ function updateFlipButton() {
 }
 
 function showFlipButton(show) {
-  document.getElementById('btnFlipCamera')?.classList.toggle('d-none', !(show && CAN_FLIP_CAMERA));
+  flipButtonWanted = show;
+  document.getElementById('btnFlipCamera')?.classList.toggle('d-none', !(show && canFlipCamera()));
 }
+window.addEventListener('resize', () => showFlipButton(flipButtonWanted));
 
 // Works before recording and during the countdown. Not mid-recording:
 // MediaRecorder stops when the stream's tracks are replaced.
@@ -767,7 +787,7 @@ window.flipCamera = async function () {
   btn.disabled = true;
   cleanupStream(); // phones can't open the second camera until the first is released
   try {
-    await openCamera();
+    countdownStatus(await openCamera());
     runCountdown(COUNTDOWN_SECONDS, beginActualRecording);
   } catch (err) {
     console.error('Could not switch camera:', err);
@@ -782,8 +802,9 @@ showFlipButton(true);
 
 window.startRecording = async function () {
   const status = document.getElementById('videoStatus');
+  let gotCamera;
   try {
-    await openCamera();
+    gotCamera = await openCamera();
   } catch (err) {
     console.error('Video recorder could not start:', err);
     status.innerHTML = `<span class="text-danger">\u26a0\ufe0f ${cameraErrorMessage(err)}</span>`;
@@ -798,7 +819,7 @@ window.startRecording = async function () {
   // Hide the record button immediately so it can't be double-clicked while
   // the pre-roll countdown is running (mediaRecorder doesn't exist yet).
   document.getElementById('btnRecord').classList.add('d-none');
-  status.textContent = 'Get ready...';
+  countdownStatus(gotCamera);
 
   runCountdown(COUNTDOWN_SECONDS, beginActualRecording);
 };
