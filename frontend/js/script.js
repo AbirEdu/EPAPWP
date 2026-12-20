@@ -1010,7 +1010,7 @@ document.addEventListener('DOMContentLoaded', function () {
   const POSTIT_COLORS = ['#fff176','#f8bbd0','#b3e5fc','#c8e6c9','#ffe0b2','#d1c4e9'];
   const ROTATIONS = [-3, 2, -1.5, 3, -2, 1.5];
   const POSTITS_PER_PAGE = 6;
-  const VIDEOS_PER_PAGE = 6;
+  const VIDEOS_PER_PAGE = 8;   // 4 down each side of the board
   let allPostits = [];
   let postitsPage = 0;
   let allVideos = [];
@@ -1038,14 +1038,69 @@ document.addEventListener('DOMContentLoaded', function () {
       allVideos = [];
       renderVideosPage();
     }
+
+    lockWallHeight();
+    // Web fonts (Permanent Marker, DM Sans) can finish loading after the
+    // first measurement and change how tall the notes are, so measure again.
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(lockWallHeight);
   }
+
+  /* Keep the board the same size on every page. Each page's notes have
+     different lengths, so without this the board (and the whole section)
+     grows and shrinks whenever you change page. This renders every post-it
+     page once, synchronously (no paint in between, so nothing flickers),
+     records the tallest, restores the page you were on, and holds the board
+     at that min-height. (The board, not the whole layout: on phones the
+     layout is one column, and a min-height there would spread blank space
+     around the video strips. On desktop the measured board height already
+     includes any stretch from the taller video columns beside it.) Shorter pages then sit centred on the board
+     (align-content: center on .fbwall-postits). Videos aren't cycled here,
+     since that would reload the YouTube iframes; page 1 of the videos is the
+     fullest and is what's showing at load, and if a later video page is ever
+     taller the video pagination handlers raise the lock once (growWallLock). */
+  let wallLockedHeight = 0;
+  function lockWallHeight() {
+    const board = document.getElementById('fbPostits');
+    if (!board) return;
+    board.style.minHeight = '';
+    const savedPage = postitsPage;
+    const totalPages = Math.max(1, Math.ceil(allPostits.length / POSTITS_PER_PAGE));
+    let max = 0;
+    for (let p = 0; p < totalPages; p++) {
+      postitsPage = p;
+      renderPostitsPage();
+      max = Math.max(max, board.offsetHeight);
+    }
+    postitsPage = savedPage;
+    renderPostitsPage();
+    wallLockedHeight = max;
+    board.style.minHeight = max + 'px';
+  }
+
+  function growWallLock() {
+    const board = document.getElementById('fbPostits');
+    if (!board) return;
+    if (board.offsetHeight > wallLockedHeight) {
+      wallLockedHeight = board.offsetHeight;
+      board.style.minHeight = wallLockedHeight + 'px';
+    }
+  }
+
+  // The tallest page depends on the screen width (columns, text wrapping),
+  // so re-measure after the window stops resizing (e.g. phone rotation).
+  let wallResizeTimer;
+  window.addEventListener('resize', () => {
+    clearTimeout(wallResizeTimer);
+    wallResizeTimer = setTimeout(lockWallHeight, 200);
+  });
 
   function renderVideosPage() {
     const totalPages = Math.max(1, Math.ceil(allVideos.length / VIDEOS_PER_PAGE));
     videosPage = Math.min(videosPage, totalPages - 1);
     const pageItems = allVideos.slice(videosPage * VIDEOS_PER_PAGE, videosPage * VIDEOS_PER_PAGE + VIDEOS_PER_PAGE);
-    renderVideos(pageItems.slice(0, 3), 'fbVideosLeft');
-    renderVideos(pageItems.slice(3, 6), 'fbVideosRight');
+    const perSide = VIDEOS_PER_PAGE / 2;
+    renderVideos(pageItems.slice(0, perSide), 'fbVideosLeft');
+    renderVideos(pageItems.slice(perSide, VIDEOS_PER_PAGE), 'fbVideosRight');
 
     const pagination = document.getElementById('fbVideosPagination');
     pagination.classList.toggle('d-none', allVideos.length <= VIDEOS_PER_PAGE);
@@ -1062,11 +1117,11 @@ document.addEventListener('DOMContentLoaded', function () {
   }
 
   document.getElementById('fbVideosPrev')?.addEventListener('click', () => {
-    if (videosPage > 0) { videosPage--; renderVideosPage(); }
+    if (videosPage > 0) { videosPage--; renderVideosPage(); growWallLock(); }
   });
   document.getElementById('fbVideosNext')?.addEventListener('click', () => {
     const totalPages = Math.max(1, Math.ceil(allVideos.length / VIDEOS_PER_PAGE));
-    if (videosPage < totalPages - 1) { videosPage++; renderVideosPage(); }
+    if (videosPage < totalPages - 1) { videosPage++; renderVideosPage(); growWallLock(); }
   });
 
   function renderPostitsPage() {
@@ -1091,24 +1146,42 @@ document.addEventListener('DOMContentLoaded', function () {
     if (postitsPage < totalPages - 1) { postitsPage++; renderPostitsPage(); }
   });
 
+  // Feedback text comes from the public, so escape it before it goes into
+  // innerHTML: a note containing <tags> is then shown as text, not run as code.
+  function esc(v) {
+    return String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  }
+
+  function postitHTML(fb, i) {
+    const name = fb.name || fb.fbname || 'Anonymous';
+    const event = fb.event || fb.fbevent;
+    const message = fb.message || fb.fbmessage || fb.feedback || '';
+    return `
+      <div class="postit" style="background:${POSTIT_COLORS[i % POSTIT_COLORS.length]};transform:rotate(${ROTATIONS[i % ROTATIONS.length]}deg);">
+        <div class="postit-pin"></div>
+        <div class="postit-meta">
+          <span class="postit-name">${esc(name)}</span>
+          ${event ? `<span class="postit-event">${esc(event)}</span>` : ''}
+        </div>
+        <p class="postit-text">"${esc(message)}"</p>
+      </div>`;
+  }
+
   function renderPostits(items) {
     const el = document.getElementById('fbPostits');
     if (!items.length) {
       el.innerHTML = '<div class="fbwall-empty"><i class="bi bi-chat-heart"></i><p>Be the first to share your feedback!</p></div>';
       return;
     }
-    el.innerHTML = items.map((fb, i) => `
-      <div class="postit" style="background:${POSTIT_COLORS[i % POSTIT_COLORS.length]};transform:rotate(${ROTATIONS[i % ROTATIONS.length]}deg);">
-        <div class="postit-pin"></div>
-        <div class="postit-meta">
-          <span class="postit-name">${fb.name || fb.fbname || 'Anonymous'}</span>
-          ${fb.event || fb.fbevent ? `<span class="postit-event">${fb.event || fb.fbevent}</span>` : ''}
-        </div>
-        <p class="postit-text">"${fb.message || fb.fbmessage || fb.feedback || ''}"</p>
-      </div>
-    `).join('');
+    // The expand button is absolutely positioned, so it doesn't take a grid cell.
+    el.innerHTML =
+      '<button type="button" class="fbwall-expand" aria-label="View the Wall of Applause full screen" title="Full screen"><i class="bi bi-arrows-fullscreen"></i></button>' +
+      items.map(postitHTML).join('');
   }
 
+  // Each card is a YouTube thumbnail with a play button, not a live player.
+  // Clicking opens the full-screen player. (This also avoids loading up to 8
+  // YouTube iframes at once just to show the wall.)
   function renderVideos(items, containerId) {
     const el = document.getElementById(containerId);
     if (!items.length) {
@@ -1116,18 +1189,89 @@ document.addEventListener('DOMContentLoaded', function () {
       return;
     }
     el.innerHTML = items.map(fb => {
-      const videoId = fb.youtube_video_id || '';
+      const videoId = encodeURIComponent(fb.youtube_video_id || '');
+      const name = esc(fb.name || 'Anonymous');
       return `
-      <div class="fbwall-video-card">
-        <div class="ratio ratio-16x9">
-          <iframe src="https://www.youtube.com/embed/${videoId}" title="${fb.name || 'Video feedback'}" class="fbwall-video" allowfullscreen></iframe>
+      <button type="button" class="fbwall-video-card" data-video-id="${videoId}" data-name="${name}" aria-label="Play video feedback from ${name}">
+        <div class="fbwall-video-thumb ratio ratio-16x9">
+          <img src="https://i.ytimg.com/vi/${videoId}/hqdefault.jpg" alt="" loading="lazy">
+          <span class="fbwall-video-play"><i class="bi bi-play-fill"></i></span>
         </div>
         <div class="fbwall-video-meta">
-          <span class="fbwall-video-name">${fb.name || 'Anonymous'}</span>
+          <span class="fbwall-video-name">${name}</span>
         </div>
-      </div>`;
+      </button>`;
     }).join('');
   }
+
+  /* ── Full-screen views: the whole Wall of Applause, and a video player ──
+     Opening one adds a browser history entry, so the phone's back gesture
+     (or the browser Back button) closes it and returns to the page instead of
+     leaving the site. The on-screen Close/Back buttons, the Esc key and a
+     click on the dark backdrop all go through history.back() for the same
+     reason, so there's only one code path that actually closes an overlay
+     (the popstate handler). */
+  const wallOverlay = document.getElementById('fbWallOverlay');
+  const wallOverlayBoard = document.getElementById('fbWallOverlayBoard');
+  const videoOverlay = document.getElementById('fbVideoOverlay');
+  const videoFrameWrap = document.getElementById('fbVideoFrameWrap');
+  let overlayReturnFocus = null;
+
+  function openOverlay(overlay, focusEl) {
+    overlayReturnFocus = document.activeElement;
+    overlay.hidden = false;
+    document.body.style.overflow = 'hidden';   // stop the page scrolling underneath
+    history.pushState({ fbOverlay: overlay.id }, '');
+    focusEl.focus();
+  }
+
+  function hideOverlays() {
+    let wasOpen = false;
+    [wallOverlay, videoOverlay].forEach(o => { if (o && !o.hidden) { o.hidden = true; wasOpen = true; } });
+    if (videoFrameWrap) videoFrameWrap.innerHTML = '';   // removing the player stops the video
+    if (!wasOpen) return;
+    document.body.style.overflow = '';
+    overlayReturnFocus?.focus?.();
+  }
+
+  function requestCloseOverlay() {
+    if (history.state && history.state.fbOverlay) history.back();   // popstate then hides it
+    else hideOverlays();
+  }
+
+  window.addEventListener('popstate', hideOverlays);
+
+  function openWallFullscreen() {
+    if (!wallOverlay || !allPostits.length) return;
+    wallOverlayBoard.innerHTML = allPostits.map(postitHTML).join('');
+    wallOverlayBoard.scrollTop = 0;
+    openOverlay(wallOverlay, document.getElementById('fbWallOverlayClose'));
+  }
+
+  function openVideoFullscreen(videoId, name) {
+    if (!videoOverlay || !videoId) return;
+    // A brand-new iframe each time, removed again on close. Changing the src
+    // of an existing iframe adds an entry to the browser's history, and then
+    // Back would step back inside the player instead of closing it.
+    videoFrameWrap.innerHTML = `<iframe src="https://www.youtube.com/embed/${videoId}?autoplay=1&rel=0&playsinline=1" title="Video feedback" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>`;
+    document.getElementById('fbVideoCaption').textContent = name ? `Feedback from ${name}` : '';
+    openOverlay(videoOverlay, document.getElementById('fbVideoBack'));
+  }
+
+  document.addEventListener('click', e => {
+    if (e.target.closest('.fbwall-expand')) { openWallFullscreen(); return; }
+    const card = e.target.closest('.fbwall-video-card[data-video-id]');
+    if (card) { openVideoFullscreen(card.dataset.videoId, card.dataset.name); return; }
+    if (e.target.closest('#fbWallOverlayClose, #fbVideoBack')) { requestCloseOverlay(); return; }
+    // Click on the dark backdrop itself (not on the board/video) also closes.
+    if (e.target === wallOverlay || e.target === videoOverlay) requestCloseOverlay();
+  });
+
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && ((wallOverlay && !wallOverlay.hidden) || (videoOverlay && !videoOverlay.hidden))) {
+      requestCloseOverlay();
+    }
+  });
 
   loadFeedbackWall();
 });

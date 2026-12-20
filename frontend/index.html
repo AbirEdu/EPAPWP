@@ -500,6 +500,21 @@
           <button type="button" class="fbwall-page-arrow" id="fbPostitsNext" aria-label="Next feedback"><i class="bi bi-chevron-right"></i></button>
         </div>
       </div>
+
+      <!-- Full-screen Wall of Applause (opened by the expand button on the board) -->
+      <div class="fbwall-overlay" id="fbWallOverlay" role="dialog" aria-modal="true" aria-label="Wall of Applause, full screen" hidden>
+        <button type="button" class="fbwall-overlay-close" id="fbWallOverlayClose" aria-label="Close full screen"><i class="bi bi-x-lg"></i></button>
+        <div class="fbwall-postits fbwall-postits-full" id="fbWallOverlayBoard"></div>
+      </div>
+
+      <!-- Full-screen video player (opened by clicking a video card) -->
+      <div class="fbvideo-overlay" id="fbVideoOverlay" role="dialog" aria-modal="true" aria-label="Video feedback" hidden>
+        <button type="button" class="fbvideo-back" id="fbVideoBack"><i class="bi bi-arrow-left"></i> Back</button>
+        <div class="fbvideo-stage">
+          <div class="ratio ratio-16x9" id="fbVideoFrameWrap"></div>
+          <p class="fbvideo-caption" id="fbVideoCaption"></p>
+        </div>
+      </div>
     </div>
   </section>
 

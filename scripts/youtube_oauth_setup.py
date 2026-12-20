@@ -15,9 +15,13 @@ Setup before running:
      - Give it any name, e.g. "EPA Website Uploader"
   4. Download the resulting JSON file, save it next to this script as
      client_secret.json (same folder).
-  5. APIs & Services -> OAuth consent screen -> make sure the Google account
-     that manages the EPA YouTube channel is added as a Test User (if the
-     app is in "Testing" mode, which is fine for this use case).
+  5. APIs & Services -> OAuth consent screen (Google Auth Platform -> Audience)
+     -> set Publishing status to "In production" ("Publish app").
+     Do NOT leave it in "Testing": Google expires refresh tokens issued to
+     Testing-mode apps after 7 days, which breaks uploads with
+     "invalid_grant: Token has been expired or revoked." Google verification
+     isn't needed, since only the channel owner ever signs in. They'll see an
+     "unverified app" warning once: click Advanced -> Go to (app name).
 
 Then run:
   pip install google-auth-oauthlib google-api-python-client
