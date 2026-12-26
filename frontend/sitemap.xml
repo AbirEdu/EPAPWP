@@ -1,28 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
+<!-- One entry per real page. Don't add #section links (#about, #feedback…):
+     search engines drop everything after "#", so they'd all be the homepage
+     again. Update <lastmod> whenever the page's content changes, and add a new
+     <url> for any new page (e.g. /workshops) when one is created. -->
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
     <loc>https://epapwp.in/</loc>
-    <changefreq>weekly</changefreq>
-    <priority>1.0</priority>
-  </url>
-  <url>
-    <loc>https://epapwp.in/#about</loc>
-    <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://epapwp.in/#picture-wicture</loc>
-    <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://epapwp.in/#performances</loc>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://epapwp.in/#feedback</loc>
-    <changefreq>monthly</changefreq>
-    <priority>0.5</priority>
+    <lastmod>2026-12-22</lastmod>
   </url>
 </urlset>

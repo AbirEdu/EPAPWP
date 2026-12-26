@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
   <!-- PRIMARY SEO -->
-  <title>EPA | PWP</title>
+  <title>Ekalavya Performing Arts &amp; Picture Wicture Productions</title>
   <meta name="description" content="Ekalavya Performing Arts (Theatre, Workshop) | Picture Wicture Productions (Short Film, Singing, Cultural Events) — a Bengaluru-based performing arts collective across Bengaluru, Kolkata, Pune & Delhi.">
   <meta name="keywords" content="Ekalavya Performing Arts, theatre Bengaluru, theatre workshop Bengaluru, mime Bengaluru, Bengali theatre, Picture Wicture Productions, short film Bengaluru, singing, cultural events Bengaluru, dance group Bengaluru, Kalakriti festival">
   <meta name="robots" content="index, follow">
@@ -61,38 +61,6 @@
       "https://www.youtube.com/@ekalavya-epa",
       "https://www.youtube.com/@picturewictureproductions"
     ]
-  }
-  </script>
-
-  <!-- STRUCTURED DATA: UPCOMING EVENT -->
-  <script type="application/ld+json">
-  {
-    "@context": "https://schema.org",
-    "@type": "TheaterEvent",
-    "name": "Katha — A Tapestry of Bengali Theatre, with a Cherry on Top",
-    "startDate": "2026-07-11",
-    "eventAttendanceMode": "https://schema.org/OfflineEventAttendanceMode",
-    "eventStatus": "https://schema.org/EventScheduled",
-    "location": {
-      "@type": "Place",
-      "name": "Vyoma Artspace and Studio Theatre",
-      "address": {
-        "@type": "PostalAddress",
-        "streetAddress": "J.P. Nagar",
-        "addressLocality": "Bengaluru",
-        "addressRegion": "Karnataka",
-        "addressCountry": "IN"
-      }
-    },
-    "organizer": {
-      "@type": "TheaterGroup",
-      "name": "Ekalavya Performing Arts",
-      "url": "https://epapwp.in/"
-    },
-    "performer": {
-      "@type": "TheaterGroup",
-      "name": "Ekalavya Performing Arts"
-    }
   }
   </script>
 </head>
@@ -447,12 +415,19 @@
             </button>
             <div class="rec-indicator d-none" id="recIndicator">
               <span class="rec-dot"></span>
-              <span id="recTimer">00:00</span>
+              <span id="recTimer">00:00</span><span class="rec-limit"> / 02:00</span>
             </div>
             <div class="rec-countdown d-none" id="recCountdown">
               <span class="rec-countdown-label">Recording starts in</span>
               <span class="rec-countdown-num" id="recCountdownNum">5</span>
             </div>
+            <!-- Full-screen recording extras (shown via state classes on #videoScreen):
+                 progress towards the 2-minute limit, the "time almost up" notice,
+                 Cancel during the countdown and a big Stop while recording. -->
+            <div class="rec-progress" aria-hidden="true"><div class="rec-progress-bar" id="recProgressBar"></div></div>
+            <div class="rec-warning" id="recWarning" role="status" aria-live="assertive"></div>
+            <button type="button" class="rec-fs-cancel" id="btnCancelRec" onclick="cancelRecording()" aria-label="Cancel recording"><i class="bi bi-x-lg"></i></button>
+            <button type="button" class="rec-fs-stop" id="btnStopFs" onclick="stopRecording()" aria-label="Stop recording"><span class="rec-fs-stop-square"></span></button>
           </div>
 
           <!-- Icon-only controls -->

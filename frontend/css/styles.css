@@ -1796,6 +1796,78 @@ nav#mainNav .btn-join {
   100% { transform: scale(1); opacity: 1; }
 }
 
+/* ── Full-screen recording ──
+   #videoScreen itself becomes a fixed layer over the whole page from the
+   start of the countdown until Stop (a CSS layer, not the browser
+   Fullscreen API, which iPhones don't support for page elements). State
+   classes set by script.js: is-fullscreen, is-counting, is-recording, and
+   is-warn / is-final as the 2-minute limit approaches. */
+.video-screen.is-fullscreen {
+  position: fixed; inset: 0; z-index: 2000;
+  width: auto; height: auto; aspect-ratio: auto; min-height: 0;
+  margin: 0; border-radius: 0; box-shadow: none;
+  background: #000;
+}
+/* contain (not cover): show exactly the frame being recorded, with black
+   bars if the camera's shape differs from the screen, so nobody frames
+   themselves against a cropped view. */
+.video-screen.is-fullscreen video { object-fit: contain; }
+.video-screen.is-fullscreen .rec-indicator { top: calc(16px + env(safe-area-inset-top)); left: 16px; font-size: 0.95rem; padding: 8px 16px; }
+.video-screen.is-fullscreen .flip-camera-btn { top: calc(16px + env(safe-area-inset-top)); right: 16px; }
+/* Lighter dimming than inline, so people can see and frame themselves
+   during the countdown; the number carries a shadow to stay readable. */
+.video-screen.is-fullscreen .rec-countdown { background: rgba(0,0,0,0.35); backdrop-filter: none; -webkit-backdrop-filter: none; }
+.video-screen.is-fullscreen .rec-countdown-num { font-size: 7rem; text-shadow: 0 4px 24px rgba(0,0,0,0.6); }
+.video-screen.is-fullscreen .rec-countdown-label { text-shadow: 0 2px 10px rgba(0,0,0,0.7); }
+
+.rec-progress, .rec-warning, .rec-fs-cancel, .rec-fs-stop { display: none; }
+.video-screen.is-recording .rec-progress { display: block; }
+.video-screen.is-fullscreen.is-counting .rec-fs-cancel { display: flex; }
+.video-screen.is-fullscreen.is-recording .rec-fs-stop { display: flex; }
+
+.rec-fs-cancel {
+  position: absolute; top: calc(16px + env(safe-area-inset-top)); left: 16px; z-index: 8;
+  width: 46px; height: 46px; border-radius: 50%;
+  border: none; background: #fff; color: var(--crimson); font-size: 1.15rem;
+  align-items: center; justify-content: center;
+  box-shadow: 0 4px 14px rgba(0,0,0,0.4); cursor: pointer;
+}
+.rec-fs-stop {
+  position: absolute; left: 50%; bottom: calc(32px + env(safe-area-inset-bottom)); z-index: 8;
+  transform: translateX(-50%);
+  width: 78px; height: 78px; border-radius: 50%;
+  border: 4px solid #fff; background: rgba(0,0,0,0.25);
+  align-items: center; justify-content: center;
+  box-shadow: 0 4px 18px rgba(0,0,0,0.45); cursor: pointer; transition: transform 0.15s;
+}
+.rec-fs-stop:hover { transform: translateX(-50%) scale(1.06); }
+.rec-fs-stop-square { width: 30px; height: 30px; border-radius: 6px; background: #dc2626; }
+
+/* Progress towards the 2-minute limit: white, then amber, then red. */
+.rec-progress { position: absolute; top: 0; left: 0; right: 0; height: 5px; background: rgba(255,255,255,0.18); z-index: 8; }
+.rec-progress-bar { height: 100%; width: 0; background: #fff; transition: width 1s linear, background-color 0.3s; }
+.video-screen.is-warn .rec-progress-bar { background: #f59e0b; }
+.video-screen.is-final .rec-progress-bar { background: #ef4444; }
+
+.rec-limit { opacity: 0.7; font-weight: 500; }
+.rec-indicator.warn { background: rgba(217,119,6,0.92); }
+.rec-indicator.final { background: rgba(185,28,28,0.95); animation: recFinalPulse 1s infinite; }
+@keyframes recFinalPulse { 0%,100% { box-shadow: 0 0 0 0 rgba(239,68,68,0.7); } 50% { box-shadow: 0 0 0 8px rgba(239,68,68,0); } }
+
+/* "30 seconds left" / "Recording stops in 9" notice. */
+.rec-warning {
+  position: absolute; top: calc(78px + env(safe-area-inset-top)); left: 50%; z-index: 8;
+  transform: translateX(-50%);
+  align-items: center; gap: 8px; white-space: nowrap;
+  padding: 10px 20px; border-radius: 30px;
+  background: rgba(217,119,6,0.95); color: #fff; font-weight: 700; font-size: 1rem;
+  box-shadow: 0 4px 16px rgba(0,0,0,0.35);
+}
+.rec-warning.show { display: flex; animation: recWarnIn 0.35s ease-out; }
+.video-screen.is-final .rec-warning { background: rgba(185,28,28,0.95); }
+.rec-warning b { font-size: 1.35rem; min-width: 1.3em; text-align: center; }
+@keyframes recWarnIn { from { opacity: 0; transform: translate(-50%, -10px); } to { opacity: 1; transform: translate(-50%, 0); } }
+
 /* ═══ ICON BUTTONS ═══ */
 .video-icon-bar {
   display: flex;

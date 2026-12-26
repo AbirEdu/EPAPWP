@@ -699,6 +699,102 @@ let recordSeconds = 0;
 let countdownTimer = null;
 const MAX_SECONDS = 120; // 2-minute limit
 const COUNTDOWN_SECONDS = 5;
+const WARN_SECONDS_LEFT = 30;  // amber + "30 seconds left" notice
+const FINAL_SECONDS_LEFT = 10; // red + "Recording stops in N" countdown
+let stoppedAtLimit = false;
+
+/* ── Full-screen recording ──
+   From the start of the countdown until Stop, #videoScreen covers the whole
+   page (CSS class is-fullscreen). Opening adds a browser history entry so
+   the phone's back gesture is handled here instead of leaving the page:
+   during the countdown it cancels; while recording it stops and keeps the
+   clip. Closing from a button calls history.back() to remove that entry,
+   and recFsIgnorePop skips the popstate that this causes. */
+let recFsActive = false;
+let recFsIgnorePop = false;
+let recWarnHideTimer = null;
+const videoScreenEl = () => document.getElementById('videoScreen');
+
+function enterRecFullscreen() {
+  if (recFsActive) return;
+  recFsActive = true;
+  videoScreenEl().classList.add('is-fullscreen');
+  document.body.style.overflow = 'hidden';
+  history.pushState({ recFs: true }, '');
+}
+
+function exitRecFullscreen() {
+  if (!recFsActive) return;
+  recFsActive = false;
+  videoScreenEl().classList.remove('is-fullscreen', 'is-counting', 'is-recording', 'is-warn', 'is-final');
+  document.body.style.overflow = '';
+  clearRecWarning();
+  if (history.state && history.state.recFs) { recFsIgnorePop = true; history.back(); }
+}
+
+window.addEventListener('popstate', () => {
+  if (recFsIgnorePop) { recFsIgnorePop = false; return; }
+  if (!recFsActive) return;
+  if (mediaRecorder && mediaRecorder.state === 'recording') stopRecording();
+  else cancelRecording();
+});
+
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Escape' || !recFsActive) return;
+  if (mediaRecorder && mediaRecorder.state === 'recording') stopRecording();
+  else cancelRecording();
+});
+
+window.cancelRecording = function () {
+  resetVideoUI();
+  document.getElementById('videoStatus').textContent = '';
+};
+
+/* ── Warnings as the 2-minute limit approaches ── */
+function updateRecProgress(seconds) {
+  const bar = document.getElementById('recProgressBar');
+  if (bar) bar.style.width = Math.min(100, (seconds / MAX_SECONDS) * 100) + '%';
+}
+
+function updateRecWarning(seconds) {
+  const left = MAX_SECONDS - seconds;
+  const warn = left <= WARN_SECONDS_LEFT && left > FINAL_SECONDS_LEFT;
+  const final = left <= FINAL_SECONDS_LEFT;
+  const screen = videoScreenEl();
+  const pill = document.getElementById('recIndicator');
+  screen.classList.toggle('is-warn', warn);
+  screen.classList.toggle('is-final', final);
+  pill.classList.toggle('warn', warn);
+  pill.classList.toggle('final', final);
+
+  if (left === WARN_SECONDS_LEFT) {
+    showRecWarning('<i class="bi bi-hourglass-split"></i> 30 seconds left', 4000);
+    navigator.vibrate?.(120);
+  } else if (final && left > 0) {
+    showRecWarning(`<i class="bi bi-stopwatch"></i> Recording stops in <b>${left}</b>`, 0);
+    if (left === FINAL_SECONDS_LEFT) navigator.vibrate?.([80, 60, 80]);
+  }
+}
+
+// hideAfterMs = 0 keeps it on screen until replaced or cleared.
+function showRecWarning(html, hideAfterMs) {
+  const el = document.getElementById('recWarning');
+  if (!el) return;
+  const wasShown = el.classList.contains('show');
+  el.innerHTML = html;
+  el.classList.add('show');
+  if (!wasShown) { el.style.animation = 'none'; void el.offsetWidth; el.style.animation = ''; }
+  clearTimeout(recWarnHideTimer);
+  if (hideAfterMs) recWarnHideTimer = setTimeout(() => el.classList.remove('show'), hideAfterMs);
+}
+
+function clearRecWarning() {
+  clearTimeout(recWarnHideTimer);
+  document.getElementById('recWarning')?.classList.remove('show');
+  document.getElementById('recIndicator')?.classList.remove('warn', 'final');
+  videoScreenEl()?.classList.remove('is-warn', 'is-final');
+  updateRecProgress(0);
+}
 
 // getUserMedia fails for several unrelated reasons; tell the visitor which one.
 function cameraErrorMessage(err) {
@@ -821,6 +917,7 @@ window.startRecording = async function () {
   document.getElementById('btnRecord').classList.add('d-none');
   countdownStatus(gotCamera);
 
+  enterRecFullscreen();
   runCountdown(COUNTDOWN_SECONDS, beginActualRecording);
 };
 
@@ -830,6 +927,7 @@ function runCountdown(seconds, onDone) {
   let remaining = seconds;
 
   overlay.classList.remove('d-none');
+  videoScreenEl().classList.add('is-counting');
   numEl.textContent = remaining;
   restartCountdownPop(numEl);
 
@@ -839,6 +937,7 @@ function runCountdown(seconds, onDone) {
       clearInterval(countdownTimer);
       countdownTimer = null;
       overlay.classList.add('d-none');
+      videoScreenEl().classList.remove('is-counting');
       onDone();
       return;
     }
@@ -867,12 +966,17 @@ function beginActualRecording() {
   document.getElementById('btnSend').classList.add('d-none');
 
   document.getElementById('recIndicator').classList.remove('d-none');
+  videoScreenEl().classList.add('is-recording');
+  clearRecWarning();
+  stoppedAtLimit = false;
   recordSeconds = 0;
   updateTimer();
   recordTimer = setInterval(() => {
     recordSeconds++;
     updateTimer();
-    if (recordSeconds >= MAX_SECONDS) stopRecording();
+    updateRecProgress(recordSeconds);
+    updateRecWarning(recordSeconds);
+    if (recordSeconds >= MAX_SECONDS) { stoppedAtLimit = true; stopRecording(); }
   }, 1000);
 
   status.textContent = '\ud83d\udd34 Recording...';
@@ -885,6 +989,7 @@ window.stopRecording = function () {
 };
 
 function handleRecordingStop() {
+  exitRecFullscreen();
   recordedBlob = new Blob(recordedChunks, { type: getSupportedMimeType() });
   const url = URL.createObjectURL(recordedBlob);
 
@@ -902,7 +1007,10 @@ function handleRecordingStop() {
   document.getElementById('btnRetake').classList.remove('d-none');
   document.getElementById('btnSend').classList.remove('d-none');
 
-  document.getElementById('videoStatus').innerHTML = `\u2705 Recorded ${formatTime(recordSeconds)}. Preview above, then click <strong>send</strong> to post.`;
+  document.getElementById('videoStatus').innerHTML = stoppedAtLimit
+    ? `\u23f1\ufe0f Reached the 2-minute limit, so recording stopped automatically. Preview above, then click <strong>send</strong> to post.`
+    : `\u2705 Recorded ${formatTime(recordSeconds)}. Preview above, then click <strong>send</strong> to post.`;
+  stoppedAtLimit = false;
 }
 
 window.retakeVideo = function () {
@@ -972,6 +1080,7 @@ function resetVideoUI() {
   document.getElementById('btnRetake').classList.add('d-none');
   document.getElementById('btnSend').classList.add('d-none');
   showFlipButton(true);
+  exitRecFullscreen();
 }
 
 function cleanupStream() {
