@@ -50,6 +50,7 @@
   <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Permanent+Marker&family=Playfair+Display:wght@400;700;900&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/styles.css">
+  <link rel="stylesheet" href="css/stars.css">
 
   <!-- STRUCTURED DATA: ORGANIZATION -->
   <script type="application/ld+json">
@@ -398,6 +399,11 @@
               <div class="col-md-6"><label class="form-label">Your Name <span class="text-danger">*</span></label><input type="text" class="form-control" name="fbname" placeholder="Your Name" minlength="2" required></div>
               <div class="col-md-6"><label class="form-label">Email <span class="text-danger">*</span></label><input type="email" class="form-control" name="fbemail" placeholder="you@example.com" required></div>
               <div class="col-12"><label class="form-label">Performance / Event</label><input type="text" class="form-control" name="fbevent" placeholder="Which show did you attend?"></div>
+              <div class="col-12">
+                <label class="form-label" id="fbRatingLabel">Rate Us <span class="text-danger">*</span></label>
+                <div><div id="fbRatingInput" aria-labelledby="fbRatingLabel"></div></div>
+                <div class="fb-rating-error" id="fbRatingError" hidden>Please choose a star rating (you can tap part of a star for ¼, ½ or ¾).</div>
+              </div>
               <div class="col-12"><label class="form-label">Your Feedback <span class="text-danger">*</span></label><textarea class="form-control" name="fbmessage" rows="4" placeholder="We&rsquo;d love to hear your thoughts..." minlength="5" required></textarea></div>
             </div>
             <div class="mt-4"><button type="submit" class="btn btn-primary-custom px-5">Submit Feedback</button></div>
@@ -415,6 +421,9 @@
 
           <label class="form-label" for="vbName">Your Name <span class="text-danger">*</span></label>
           <input type="text" class="form-control mb-3" id="vbName" placeholder="Your Name" required>
+
+          <label class="form-label" id="vbRatingLabel">Rate Us <span class="text-danger">*</span></label>
+          <div class="mb-3"><div id="vbRatingInput" aria-labelledby="vbRatingLabel"></div></div>
 
           <!-- The video screen with camera icon overlay -->
           <div class="video-screen" id="videoScreen">
@@ -505,6 +514,7 @@
         <div class="fbvideo-stage">
           <div class="ratio ratio-16x9" id="fbVideoFrameWrap"></div>
           <p class="fbvideo-caption" id="fbVideoCaption"></p>
+          <div class="fbvideo-stars" id="fbVideoStars"></div>
         </div>
       </div>
     </div>
@@ -725,6 +735,7 @@
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="js/stars.js"></script>
   <script src="js/script.js"></script>
 </body>
 </html>

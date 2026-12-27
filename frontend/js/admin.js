@@ -318,6 +318,11 @@ async function loadFeedback() {
             <div class="feedback-item-date">${f.created_at ? new Date(f.created_at).toLocaleDateString('en-IN') : ''}</div>
           </div>
         </div>
+        <div class="feedback-item-rating">
+          <div class="fb-admin-stars" data-id="${f.id}" data-rating="${f.rating ?? ''}"></div>
+          <button type="button" class="fb-admin-rating-clear" onclick="clearFeedbackRating('${f.id}')" ${f.rating == null ? 'hidden' : ''}>Clear</button>
+          ${f.rating == null ? '<span class="fb-admin-rating-note">No rating yet. Set one and it shows on the wall.</span>' : ''}
+        </div>
         <div class="feedback-item-message">"${f.message}"</div>
         <div style="font-size:0.78rem;color:#aaa;margin-top:6px">${f.email}</div>
         <div class="d-flex gap-1 mt-2">
@@ -326,8 +331,50 @@ async function loadFeedback() {
           <button class="btn-sm-action btn-inactive" onclick="deleteFeedback('${f.id}')">Delete</button>
         </div>
       </div>`).join('') : '<p class="text-muted text-center py-4">No feedback yet.</p>';
+    initFeedbackRatingPickers(el);
   } catch (err) {
     el.innerHTML = `<p class="text-danger">${err.message}</p>`;
+  }
+}
+
+// Star picker on each written or video feedback (js/stars.js). Saves as soon as a
+// star is clicked (or when arrow-key changes stop); mostly used to rate
+// feedback that was sent before the form had a rating.
+function initFeedbackRatingPickers(container) {
+  if (!window.EpaStars) return;
+  container.querySelectorAll('.fb-admin-stars').forEach(el => {
+    const id = el.dataset.id;
+    const base = el.dataset.kind === 'video' ? '/feedback/video' : '/feedback';
+    const start = el.dataset.rating === '' ? null : parseFloat(el.dataset.rating);
+    let saved = start;
+    EpaStars.input(el, {
+      value: start,
+      label: 'Star rating for this feedback',
+      onCommit: async v => {
+        if (v == null || v === saved) return;
+        try {
+          await apiPatch(`${base}/${id}/rating`, { rating: v });
+          saved = v;
+          const row = el.closest('.feedback-item-rating');
+          row.querySelector('.fb-admin-rating-clear').hidden = false;
+          row.querySelector('.fb-admin-rating-note')?.remove();
+          showToast(`Rating saved: ${v} / 5`, 'success');
+        } catch (err) {
+          showToast(`Couldn't save rating: ${err.message}`, 'danger');
+        }
+      },
+    });
+  });
+}
+
+async function clearFeedbackRating(id, kind) {
+  if (!confirm('Remove the star rating from this feedback?')) return;
+  try {
+    await apiPatch(`${kind === 'video' ? '/feedback/video' : '/feedback'}/${id}/rating`, { rating: null });
+    showToast('Rating removed', 'success');
+    if (kind === 'video') loadVideoFeedback(); else loadFeedback();
+  } catch (err) {
+    showToast(err.message, 'danger');
   }
 }
 
@@ -432,6 +479,11 @@ async function loadVideoFeedback() {
             <div class="feedback-item-date">${f.created_at ? new Date(f.created_at).toLocaleDateString('en-IN') : ''}</div>
           </div>
         </div>
+        <div class="feedback-item-rating">
+          <div class="fb-admin-stars" data-kind="video" data-id="${f.id}" data-rating="${f.rating ?? ''}"></div>
+          <button type="button" class="fb-admin-rating-clear" onclick="clearFeedbackRating('${f.id}','video')" ${f.rating == null ? 'hidden' : ''}>Clear</button>
+          ${f.rating == null ? '<span class="fb-admin-rating-note">No rating yet. Set one and it shows when the video plays.</span>' : ''}
+        </div>
         <div class="ratio ratio-16x9 mt-2" style="max-width:360px;">
           <iframe src="https://www.youtube.com/embed/${f.youtube_video_id}" title="${f.name}" allowfullscreen></iframe>
         </div>
@@ -442,6 +494,7 @@ async function loadVideoFeedback() {
           <button class="btn-sm-action btn-inactive" onclick="deleteVideoFeedback('${f.id}')">Delete</button>
         </div>
       </div>`).join('') : '<p class="text-muted text-center py-4">No video feedback yet.</p>';
+    initFeedbackRatingPickers(el);
   } catch (err) {
     el.innerHTML = `<p class="text-danger">${err.message}</p>`;
   }

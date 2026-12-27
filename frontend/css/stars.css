@@ -1,0 +1,19 @@
+/* ===== STAR RATINGS (shared by index.html and admin.html; see js/stars.js) ===== */
+.epa-stars { display: inline-flex; gap: 1px; line-height: 1; vertical-align: middle; }
+.epa-star { position: relative; display: inline-block; width: 1em; height: 1em; }
+.epa-star i { display: block; width: 1em; height: 1em; line-height: 1; }
+.epa-star i::before { display: block; }
+.epa-star-base { color: rgba(0,0,0,0.16); }
+.epa-star-fill { position: absolute; top: 0; left: 0; height: 100%; overflow: hidden; color: #f5a623; }
+
+/* Picker */
+.epa-stars-input { display: inline-flex; align-items: center; gap: 12px; cursor: pointer; user-select: none; border-radius: 8px; padding: 2px 4px; touch-action: manipulation; }
+.epa-stars-input:focus-visible { outline: 2px solid #d4a017; outline-offset: 3px; }
+.epa-stars-lg { font-size: 1.9rem; gap: 4px; }
+.epa-stars-input .epa-star { transition: transform 0.12s ease; }
+.epa-stars-input .epa-star:hover { transform: scale(1.12); }
+.epa-stars-input.is-preview .epa-star-fill { color: #f7bf5c; }
+.epa-stars-value { font-size: 0.85rem; font-weight: 600; color: #777; min-width: 5.2em; }
+
+[data-theme="dark"] .epa-star-base { color: rgba(255,255,255,0.16); }
+[data-theme="dark"] .epa-stars-value { color: #a9a39a; }

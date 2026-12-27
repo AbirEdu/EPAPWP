@@ -54,11 +54,30 @@ class MemberRegistrationOut(MemberRegistration):
     registered_by: Optional[str] = None
     class Config: orm_mode = True
 
+def _check_quarter_rating(v):
+    """Star ratings are 1-5 in quarter-star steps (1, 1.25, 1.5 ... 5)."""
+    if v is None:
+        return v
+    if abs(v * 4 - round(v * 4)) > 1e-9:
+        raise ValueError("Rating must be in steps of 0.25 (e.g. 3.75)")
+    return round(v * 4) / 4
+
 class FeedbackCreate(BaseModel):
     name: str = Field(..., min_length=2, max_length=120)
     email: EmailStr
     event: Optional[str] = None
     message: str = Field(..., min_length=5, max_length=2000)
+    # Optional at the API level so older feedback (saved before ratings
+    # existed) still serializes; the public form makes it required.
+    rating: Optional[float] = Field(default=None, ge=1, le=5)
+
+    _quarter = validator("rating", allow_reuse=True)(_check_quarter_rating)
+
+class FeedbackRatingUpdate(BaseModel):
+    # null clears the rating (the note then shows no stars).
+    rating: Optional[float] = Field(default=None, ge=1, le=5)
+
+    _quarter = validator("rating", allow_reuse=True)(_check_quarter_rating)
 
 class FeedbackOut(FeedbackCreate):
     id: str
@@ -71,6 +90,7 @@ class FeedbackPublicOut(BaseModel):
     name: str
     event: Optional[str] = None
     message: str
+    rating: Optional[float] = None
     created_at: Optional[datetime] = None
     class Config: orm_mode = True
 
@@ -79,6 +99,7 @@ class VideoFeedbackOut(BaseModel):
     name: str
     youtube_video_id: str
     duration: Optional[int] = None
+    rating: Optional[float] = None
     status: str = "pending"
     created_at: Optional[datetime] = None
     class Config: orm_mode = True
@@ -107,6 +128,7 @@ class VideoFeedbackPublicOut(BaseModel):
     id: str
     name: str
     youtube_video_id: str
+    rating: Optional[float] = None
     created_at: Optional[datetime] = None
     class Config: orm_mode = True
 

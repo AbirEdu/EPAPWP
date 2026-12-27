@@ -9,7 +9,7 @@ import asyncio, os, jwt, bcrypt, base64, re
 
 from app.models import (
     MemberRegistration, MemberRegistrationOut,
-    FeedbackCreate, FeedbackOut, FeedbackPublicOut,
+    FeedbackCreate, FeedbackOut, FeedbackPublicOut, FeedbackRatingUpdate,
     VideoFeedbackOut, VideoFeedbackPublicOut, VideoFeedbackLinkCreate,
     LoginRequest, TokenResponse, UserCreate, UserOut,
     CarouselSlideOut, VALID_CAROUSEL_CATEGORIES,
@@ -17,6 +17,7 @@ from app.models import (
     PerformanceCreate, PerformanceOut,
 )
 from app import youtube as yt
+from pydantic import ValidationError
 
 app = FastAPI(title="Ekalavya Performing Arts API", version="2.0.0")
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
@@ -215,6 +216,16 @@ async def update_feedback_status(feedback_id: str, status: str, admin=Depends(re
     if r.matched_count == 0: raise HTTPException(404, "Not found")
     return {"message": f"Status → {status}"}
 
+@app.patch("/feedback/{feedback_id}/rating", tags=["feedback"])
+async def update_feedback_rating(feedback_id: str, payload: FeedbackRatingUpdate, admin=Depends(require_admin)):
+    # Lets an admin set or correct the star rating, mainly for feedback saved
+    # before the rating field existed. rating=null removes it.
+    try: oid = ObjectId(feedback_id)
+    except Exception: raise HTTPException(400, "Invalid feedback ID")
+    r = await app.state.db.feedback.update_one({"_id": oid}, {"$set": {"rating": payload.rating}})
+    if r.matched_count == 0: raise HTTPException(404, "Feedback not found")
+    return {"message": "Rating updated", "rating": payload.rating}
+
 @app.delete("/feedback/{feedback_id}", tags=["feedback"])
 async def delete_feedback(feedback_id: str, admin=Depends(require_admin)):
     try: oid = ObjectId(feedback_id)
@@ -231,10 +242,17 @@ MAX_VIDEO_BYTES = 100 * 1024 * 1024  # 100MB
 async def submit_video_feedback(
     name: str = Form(..., min_length=2, max_length=120),
     duration: int = Form(0),
+    rating: Optional[float] = Form(None),
     video: UploadFile = File(...),
 ):
     if not yt.is_configured():
         raise HTTPException(503, "Video feedback isn't available right now. Please try written feedback instead.")
+    # Check the rating before uploading, so a bad value can't leave an
+    # orphaned video on YouTube with nothing in the database.
+    try:
+        rating = FeedbackRatingUpdate(rating=rating).rating
+    except ValidationError:
+        raise HTTPException(422, "Rating must be between 1 and 5 in steps of 0.25.")
     contents = await video.read()
     if len(contents) > MAX_VIDEO_BYTES:
         raise HTTPException(400, "Video file is too large (max 100MB).")
@@ -252,6 +270,7 @@ async def submit_video_feedback(
         "name": name,
         "youtube_video_id": video_id,
         "duration": duration,
+        "rating": rating,
         "status": "pending",
         "created_at": datetime.utcnow(),
     }
@@ -303,6 +322,15 @@ async def update_video_feedback(video_id: str, payload: VideoFeedbackLinkCreate,
     }
     await app.state.db.video_feedback.update_one({"_id": oid}, {"$set": update})
     return _serialize(await app.state.db.video_feedback.find_one({"_id": oid}))
+
+@app.patch("/feedback/video/{video_id}/rating", tags=["feedback"])
+async def update_video_feedback_rating(video_id: str, payload: FeedbackRatingUpdate, admin=Depends(require_admin)):
+    # Same as the written-feedback rating endpoint; rating=null removes it.
+    try: oid = ObjectId(video_id)
+    except Exception: raise HTTPException(400, "Invalid ID")
+    r = await app.state.db.video_feedback.update_one({"_id": oid}, {"$set": {"rating": payload.rating}})
+    if r.matched_count == 0: raise HTTPException(404, "Not found")
+    return {"message": "Rating updated", "rating": payload.rating}
 
 @app.patch("/feedback/video/{video_id}/status", tags=["feedback"])
 async def update_video_feedback_status(video_id: str, status: str, admin=Depends(require_admin)):

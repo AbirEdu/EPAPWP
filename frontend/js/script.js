@@ -549,10 +549,22 @@ document.addEventListener('DOMContentLoaded', () => {
   // ══════════════════════════════════════════
   // FEEDBACK FORM
   // ══════════════════════════════════════════
+  // Quarter-star "Rate Us" picker (js/stars.js). Required on the form.
+  const fbRatingEl = document.getElementById('fbRatingInput');
+  const fbRatingErr = document.getElementById('fbRatingError');
+  const fbRating = fbRatingEl && window.EpaStars
+    ? EpaStars.input(fbRatingEl, { label: 'Rate us out of 5 stars', onChange: v => { if (v && fbRatingErr) fbRatingErr.hidden = true; } })
+    : null;
+
   document.getElementById('feedbackForm')?.addEventListener('submit', async e => {
     e.preventDefault();
     const form = e.target;
     if (!form.checkValidity()) { form.reportValidity(); return; }
+    if (fbRating && !fbRating.get()) {
+      fbRatingErr.hidden = false;
+      fbRatingEl.focus();
+      return;
+    }
     const btn  = form.querySelector('button[type="submit"]');
     btn.disabled = true;
     btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Submitting...';
@@ -562,7 +574,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const res = await fetch(`${API_BASE}/feedback`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name: form.fbname.value, email: form.fbemail.value, event: form.fbevent.value, message: form.fbmessage.value }),
+        body: JSON.stringify({ name: form.fbname.value, email: form.fbemail.value, event: form.fbevent.value, message: form.fbmessage.value, rating: fbRating ? fbRating.get() : null }),
       });
       if (res.ok) {
         ok = true;
@@ -575,6 +587,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (ok) {
       showToast('Thank you for your feedback! 🙏', 'success');
       form.reset();
+      if (fbRating) fbRating.set(null);
     } else {
       showToast(errMsg, 'error');
     }
@@ -1018,12 +1031,24 @@ window.retakeVideo = function () {
   document.getElementById('videoStatus').textContent = '';
 };
 
+// Quarter-star "Rate Us" picker for video feedback (js/stars.js). Required.
+let vbRating = null;
+document.addEventListener('DOMContentLoaded', () => {
+  const el = document.getElementById('vbRatingInput');
+  if (el && window.EpaStars) vbRating = EpaStars.input(el, { label: 'Rate us out of 5 stars' });
+});
+
 window.sendVideo = async function () {
   const name = document.getElementById('vbName').value.trim();
   const status = document.getElementById('videoStatus');
 
   if (!name) {
     status.innerHTML = '<span class="text-danger">Please enter your name above.</span>';
+    return;
+  }
+  if (vbRating && !vbRating.get()) {
+    status.innerHTML = '<span class="text-danger">Please choose a star rating above (you can tap part of a star for ¼, ½ or ¾).</span>';
+    document.getElementById('vbRatingInput').focus();
     return;
   }
   if (!recordedBlob) {
@@ -1039,6 +1064,7 @@ window.sendVideo = async function () {
   formData.append('name', name);
   formData.append('video', recordedBlob, `feedback_${Date.now()}.webm`);
   formData.append('duration', recordSeconds);
+  if (vbRating && vbRating.get()) formData.append('rating', vbRating.get());
 
   try {
     const res = await fetch(`${API_BASE}/feedback/video`, {
@@ -1049,6 +1075,7 @@ window.sendVideo = async function () {
       showToast('\ud83c\udfac Video feedback sent! Thank you \ud83d\ude4f', 'success');
       resetVideoUI();
       document.getElementById('vbName').value = '';
+      if (vbRating) vbRating.set(null);
       status.innerHTML = '<span class="text-success">\u2705 Sent successfully! It will appear on the site once approved.</span>';
     } else {
       const data = await res.json().catch(() => ({}));
@@ -1268,6 +1295,7 @@ document.addEventListener('DOMContentLoaded', function () {
     return `
       <div class="postit" style="background:${POSTIT_COLORS[i % POSTIT_COLORS.length]};transform:rotate(${ROTATIONS[i % ROTATIONS.length]}deg);">
         <div class="postit-pin"></div>
+        ${fb.rating != null && window.EpaStars ? `<div class="postit-stars">${EpaStars.html(fb.rating)}</div>` : ''}
         <div class="postit-meta">
           <span class="postit-name">${esc(name)}</span>
           ${event ? `<span class="postit-event">${esc(event)}</span>` : ''}
@@ -1300,14 +1328,16 @@ document.addEventListener('DOMContentLoaded', function () {
     el.innerHTML = items.map(fb => {
       const videoId = encodeURIComponent(fb.youtube_video_id || '');
       const name = esc(fb.name || 'Anonymous');
+      const rating = fb.rating != null ? Number(fb.rating) : '';
       return `
-      <button type="button" class="fbwall-video-card" data-video-id="${videoId}" data-name="${name}" aria-label="Play video feedback from ${name}">
+      <button type="button" class="fbwall-video-card" data-video-id="${videoId}" data-name="${name}" data-rating="${rating}" aria-label="Play video feedback from ${name}">
         <div class="fbwall-video-thumb ratio ratio-16x9">
           <img src="https://i.ytimg.com/vi/${videoId}/hqdefault.jpg" alt="" loading="lazy">
           <span class="fbwall-video-play"><i class="bi bi-play-fill"></i></span>
         </div>
         <div class="fbwall-video-meta">
           <span class="fbwall-video-name">${name}</span>
+          ${rating !== '' && window.EpaStars ? `<span class="fbwall-video-stars">${EpaStars.html(rating)}</span>` : ''}
         </div>
       </button>`;
     }).join('');
@@ -1357,20 +1387,22 @@ document.addEventListener('DOMContentLoaded', function () {
     openOverlay(wallOverlay, document.getElementById('fbWallOverlayClose'));
   }
 
-  function openVideoFullscreen(videoId, name) {
+  function openVideoFullscreen(videoId, name, rating) {
     if (!videoOverlay || !videoId) return;
     // A brand-new iframe each time, removed again on close. Changing the src
     // of an existing iframe adds an entry to the browser's history, and then
     // Back would step back inside the player instead of closing it.
     videoFrameWrap.innerHTML = `<iframe src="https://www.youtube.com/embed/${videoId}?autoplay=1&rel=0&playsinline=1" title="Video feedback" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>`;
     document.getElementById('fbVideoCaption').textContent = name ? `Feedback from ${name}` : '';
+    const r = rating === '' || rating == null ? null : parseFloat(rating);
+    document.getElementById('fbVideoStars').innerHTML = r != null && window.EpaStars ? EpaStars.html(r) : '';
     openOverlay(videoOverlay, document.getElementById('fbVideoBack'));
   }
 
   document.addEventListener('click', e => {
     if (e.target.closest('.fbwall-expand')) { openWallFullscreen(); return; }
     const card = e.target.closest('.fbwall-video-card[data-video-id]');
-    if (card) { openVideoFullscreen(card.dataset.videoId, card.dataset.name); return; }
+    if (card) { openVideoFullscreen(card.dataset.videoId, card.dataset.name, card.dataset.rating); return; }
     if (e.target.closest('#fbWallOverlayClose, #fbVideoBack')) { requestCloseOverlay(); return; }
     // Click on the dark backdrop itself (not on the board/video) also closes.
     if (e.target === wallOverlay || e.target === videoOverlay) requestCloseOverlay();

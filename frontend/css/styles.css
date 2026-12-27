@@ -1957,15 +1957,23 @@ nav#mainNav .btn-join {
 .fbwall-layout { display: grid; grid-template-columns: 200px 1fr 200px; gap: 20px; align-items: stretch; margin-bottom: 40px; min-height: 420px; }
 @media (max-width: 768px) {
   .fbwall-layout { grid-template-columns: 1fr; min-height: 0; }
-  .fbwall-videos { flex-direction: row; overflow-x: auto; -webkit-overflow-scrolling: touch; padding-bottom: 4px; }
-  .fbwall-videos .fbwall-video-card { flex: 0 0 200px; }
+}
+@media (max-width: 768px) {
+  /* Phones: cards stack full-width (the base column rule below wins). Their
+     height must come from the content: a fixed flex-basis here used to set
+     the height to 200px and clip the name/rating strip under the thumbnail. */
+  .fbwall-videos .fbwall-video-card { flex: none; }
 }
 .fbwall-videos { display: flex; flex-direction: column; gap: 14px; }
 .fbwall-video-card { background: #1a1a2e; border-radius: 10px; overflow: hidden; box-shadow: 0 4px 16px rgba(0,0,0,0.25); transition: transform 0.2s; }
 .fbwall-video-card:hover { transform: scale(1.02); }
 .fbwall-video { width: 100%; height: 100%; border: 0; display: block; background: #000; }
-.fbwall-video-meta { padding: 6px 10px 8px; }
-.fbwall-video-name { display: block; font-size: 0.75rem; font-weight: 600; color: #fff; font-family: 'Playfair Display', serif; }
+.fbwall-video-meta { padding: 6px 10px 8px; display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+/* Rating on the card, right-aligned beside the name (js/stars.js). */
+.fbwall-video-stars { flex-shrink: 0; font-size: 0.72rem; }
+.fbwall-video-stars .epa-star-base,
+[data-theme="dark"] .fbwall-video-stars .epa-star-base { color: rgba(255,255,255,0.22); }
+.fbwall-video-name { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.75rem; font-weight: 600; color: #fff; font-family: 'Playfair Display', serif; }
 .fbwall-video-event { display: block; font-size: 0.65rem; color: var(--gold); text-transform: uppercase; letter-spacing: 0.5px; margin-top: 2px; }
 .fbwall-postits { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; padding: 20px; position: relative;
   /* Room for the pinned "Wall of Applause" heading (see ::before below):
@@ -2030,6 +2038,13 @@ nav#mainNav .btn-join {
 .postit:hover { transform: scale(1.04) rotate(0deg) !important; box-shadow: 6px 8px 24px rgba(0,0,0,0.28); z-index: 2; }
 .postit-pin { position: absolute; top: -8px; left: 50%; transform: translateX(-50%); width: 14px; height: 14px; background: radial-gradient(circle at 40% 35%, #ff6b6b, #c0392b); border-radius: 50%; box-shadow: 0 2px 6px rgba(0,0,0,0.3); }
 .postit-text { font-size: 0.82rem; color: #333; line-height: 1.6; font-family: 'DM Sans', sans-serif; margin: 0; word-break: break-word; }
+/* Star rating, top-left of each note (js/stars.js). Darker gold than the
+   form's so it reads on the pale yellow/pink/blue notes. */
+.postit-stars { font-size: 0.95rem; margin: -6px 0 8px -2px; }
+.postit-stars .epa-star-fill { color: #e08a00; filter: drop-shadow(0 0 0.4px rgba(90,50,0,0.6)); }
+.postit-stars .epa-star-base,
+[data-theme="dark"] .postit-stars .epa-star-base { color: rgba(0,0,0,0.14); } /* notes stay light in dark mode */
+.fb-rating-error { font-size: 0.8rem; color: #dc3545; margin-top: 4px; }
 .postit-meta { display: flex; flex-direction: column; gap: 2px; margin-bottom: 10px; }
 .postit-name { font-size: 0.8rem; font-weight: 700; color: #2a2a2a; font-family: 'DM Sans', sans-serif; letter-spacing: 0.2px; }
 .postit-event { font-size: 0.65rem; color: #888; text-transform: uppercase; letter-spacing: 0.5px; }
@@ -2137,6 +2152,9 @@ button.fbwall-video-card { display: block; width: 100%; padding: 0; border: 0; t
   color: #fff; font-weight: 600; font-size: 0.95rem; cursor: pointer; transition: var(--transition);
 }
 .fbvideo-back:hover, .fbvideo-back:focus-visible { background: #fff; color: var(--crimson); border-color: #fff; }
+.fbvideo-stars { text-align: center; margin-top: 8px; font-size: 1.35rem; }
+.fbvideo-stars .epa-star-base,
+[data-theme="dark"] .fbvideo-stars .epa-star-base { color: rgba(255,255,255,0.22); }
 .fbvideo-caption { margin: 14px 0 0; text-align: center; color: #fff; font-family: 'Playfair Display', serif; font-size: 1.1rem; }
 
 /* ── About EPA Download Button ── */
