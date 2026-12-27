@@ -1896,8 +1896,8 @@ nav#mainNav .btn-join {
   box-shadow: 0 8px 22px rgba(0,0,0,0.25);
 }
 
-.vid-icon-btn.rec     { background: #138808; }
-.vid-icon-btn.rec:hover { background: #0e6a06; }
+.vid-icon-btn.rec     { background: #dc2626; } /* red = record, matching "Click the red button" */
+.vid-icon-btn.rec:hover { background: #b91c1c; }
 
 .vid-icon-btn.stop    { background: #8B0000; }
 .vid-icon-btn.stop:hover { background: #6b0000; }
