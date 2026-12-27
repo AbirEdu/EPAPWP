@@ -2507,3 +2507,164 @@ button.fbwall-video-card { display: block; width: 100%; padding: 0; border: 0; t
   .bday-badge.bday-collapsed::before { display: none; }
   .bday-badge.bday-collapsed .bday-badge-emoji { font-size: 1.5em; }
 }
+
+/* ════ THEME TOGGLE + DARK MODE ════
+   The theme lives on <html data-theme="light|dark">. An inline script in
+   index.html's <head> sets it before first paint (saved choice in
+   localStorage 'epa_theme', else the device's prefers-color-scheme), so
+   there's no white flash. data-bs-theme is set alongside it so Bootstrap's
+   own components (modals, form controls, .text-muted) follow too.
+   Sections that are already dark (hero, Picture Wicture, contact, footer,
+   chalkboard wall, recorder screen) are deliberately left as they are. */
+.theme-toggle {
+  position: absolute;
+  top: 8px;
+  right: 14px;
+  z-index: 5;
+  width: 56px;
+  height: 30px;
+  padding: 0;
+  border-radius: 999px;
+  border: 1.5px solid #ddd3c2;
+  background: #f3ede2;
+  cursor: pointer;
+  transition: background 0.3s ease, border-color 0.3s ease;
+}
+.nav-menu-row { position: relative; }
+.theme-toggle-icon {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 0.8rem;
+  line-height: 1;
+  pointer-events: none;
+}
+.theme-toggle-icon.sun  { left: 8px;  color: #d4a017; }
+.theme-toggle-icon.moon { right: 8px; color: #8a8496; }
+.theme-toggle-knob {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 21px;
+  height: 21px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.3);
+  transition: transform 0.3s cubic-bezier(.4,1.4,.6,1), background 0.3s ease;
+  pointer-events: none;
+}
+.theme-toggle:hover { border-color: var(--crimson); }
+.theme-toggle:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+[data-theme="dark"] .theme-toggle { background: #2a2a3a; border-color: #45455a; }
+[data-theme="dark"] .theme-toggle-knob { transform: translateX(26px); background: #f0c040; }
+[data-theme="dark"] .theme-toggle-icon.moon { color: #1a1a2e; z-index: 1; }
+[data-theme="dark"] .theme-toggle-icon.sun { color: #6e6a7c; }
+@media (min-width: 1080px) {
+  /* Desktop: the menu row is a single centred line, so sit the switch on it. */
+  .theme-toggle { top: 50%; transform: translateY(-50%); }
+}
+@media (max-width: 1079px) {
+  /* Mobile/tablet: line up with the hamburger button (top of the menu row). */
+  .theme-toggle { top: 12px; }
+  #mainNav.nav-shrunk .theme-toggle { top: 5px; }
+}
+
+/* Smooth swap between themes (only on the main surfaces, not every element). */
+body, #mainNav, .nav-brand-row, .bg-cream, .bg-white, .stat-box, .wwd-card,
+.founder-card, .perf-card, .video-recorder {
+  transition: background-color 0.3s ease, color 0.3s ease, border-color 0.3s ease;
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+  --crimson: #c94545;           /* lighter so crimson text reads on dark */
+  --crimson-light: #e06060;
+  --cream: #121219;
+  --text-dark: #ece7df;
+  --text-muted: #a9a39a;
+  --card-shadow: 0 4px 24px rgba(0,0,0,0.45);
+  --card-hover-shadow: 0 12px 40px rgba(0,0,0,0.6);
+  --bs-body-bg: #121219;
+  --bs-body-color: #ece7df;
+}
+
+/* Navbar */
+[data-theme="dark"] #mainNav { background: #16161f !important; border-bottom-color: #26263a; box-shadow: 0 2px 12px rgba(0,0,0,0.4); }
+[data-theme="dark"] .nav-brand-row { border-bottom-color: #26263a; }
+[data-theme="dark"] .navbar-nav .nav-link { color: #ddd6cc !important; }
+[data-theme="dark"] .ekalavya-title { color: #e06060; }
+[data-theme="dark"] .pw-rest { color: #ece7df; }
+[data-theme="dark"] .pw-w { color: #6f9be0; }
+[data-theme="dark"] .pw-pg { color: #3cbf34; }
+[data-theme="dark"] .pw-tagline { color: #8f8a84; }
+[data-theme="dark"] .btn-admin-nav { color: #ccc; border-color: #45455a; }
+[data-theme="dark"] .btn-admin-nav:hover { background: #24243a; color: #fff; }
+[data-theme="dark"] .navbar-toggler { border-color: #45455a; }
+/* Explicit light hamburger lines (don't use filter:invert, since Bootstrap's
+   dark theme already swaps in a white icon and inverting turns it dark again). */
+[data-theme="dark"] .navbar-toggler-icon {
+  --bs-navbar-toggler-icon-bg: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 30'%3e%3cpath stroke='rgba%28236, 231, 223, 0.92%29' stroke-linecap='round' stroke-miterlimit='10' stroke-width='2' d='M4 7h22M4 15h22M4 23h22'/%3e%3c/svg%3e");
+  filter: none;
+}
+@media (max-width: 1079px) {
+  [data-theme="dark"] nav#mainNav .navbar-nav .nav-link { border-bottom-color: #26263a; }
+}
+
+/* Sections & cards */
+[data-theme="dark"] .bg-white { background-color: #181822 !important; } /* Bootstrap's .bg-white is !important */
+[data-theme="dark"] .fb-col-title,
+[data-theme="dark"] .fb-col-title i { color: #e06060; }
+[data-theme="dark"] .fb-col-title { border-bottom-color: #2c2c3c; }
+[data-theme="dark"] .register-modal .modal-footer { border-top-color: #2c2c3c; }
+[data-theme="dark"] .stat-box,
+[data-theme="dark"] .founder-card,
+[data-theme="dark"] .perf-card { background: #1f1f2b; }
+[data-theme="dark"] .wwd-card { background: #1f1f2b; border-color: #2c2c3c; }
+[data-theme="dark"] .perf-category.cat-epa { background: rgba(201,69,69,0.18); }
+[data-theme="dark"] .perf-category.cat-pwp { color: #f0c040; }
+
+/* Feedback section */
+[data-theme="dark"] .feedback-form .form-control,
+[data-theme="dark"] .feedback-form .form-select { background: #1f1f2b; border-color: #34344a; color: #ece7df; }
+[data-theme="dark"] .feedback-form .form-control:focus,
+[data-theme="dark"] .feedback-form .form-select:focus { background: #24243a; }
+[data-theme="dark"] .form-control::placeholder { color: #807a74; }
+[data-theme="dark"] .fb-tab { color: #9a948e; }
+[data-theme="dark"] .video-recorder { background: #1a1a25; border-color: #2c2c3c; }
+[data-theme="dark"] .fb-divider { background: linear-gradient(to bottom, transparent, #34344a 15%, #34344a 85%, transparent); }
+@media (max-width: 991px) {
+  [data-theme="dark"] .fb-divider { background: linear-gradient(to right, transparent, #34344a 15%, #34344a 85%, transparent); }
+}
+[data-theme="dark"] .fb-divider-or { background: #181822; color: #9a948e; border-color: #34344a; }
+[data-theme="dark"] .btn-retake,
+[data-theme="dark"] .vid-icon-btn.retake { background: #24243a; color: #ddd; border-color: #45455a !important; }
+[data-theme="dark"] .btn-retake:hover,
+[data-theme="dark"] .vid-icon-btn.retake:hover { background: #2e2e46; color: #fff; }
+[data-theme="dark"] .fb-wall-divider { background: linear-gradient(90deg, transparent, #34344a, transparent); }
+[data-theme="dark"] .fbwall-pagination-divider { background: #34344a; }
+[data-theme="dark"] .fbwall-page-arrow { background: #1f1f2b; border-color: #34344a; }
+[data-theme="dark"] .fbwall-loading,
+[data-theme="dark"] .fbwall-empty,
+[data-theme="dark"] .fbwall-empty-video { color: #8f8a84; }
+
+/* Registration & admin-login modals */
+[data-theme="dark"] .register-modal,
+[data-theme="dark"] .register-modal .modal-footer { background: #15151e; }
+[data-theme="dark"] .form-section-card { background: #1f1f2b; border-color: #2c2c3c; box-shadow: none; }
+[data-theme="dark"] .form-section-title { color: #ece7df; }
+[data-theme="dark"] .register-modal .form-label,
+[data-theme="dark"] .login-modal .form-label { color: #cfc8be; }
+[data-theme="dark"] .register-modal .form-control,
+[data-theme="dark"] .register-modal .form-select,
+[data-theme="dark"] .login-modal .form-control { background: #24243a; border-color: #3a3a52; color: #ece7df; }
+[data-theme="dark"] .interest-label { background: #24243a; border-color: #3a3a52; color: #d6cfc5; }
+[data-theme="dark"] .register-modal .modal-footer .btn-outline-light { color: #cfc8be; border-color: #45455a; }
+[data-theme="dark"] .register-modal .modal-footer .btn-outline-light:hover { background: #24243a; color: #fff; border-color: #45455a; }
+[data-theme="dark"] .register-modal .form-range::-webkit-slider-runnable-track { background: linear-gradient(90deg, var(--crimson) 0%, var(--crimson) var(--val), #34344a var(--val), #34344a 100%); }
+[data-theme="dark"] .register-modal .form-range::-moz-range-track { background: linear-gradient(90deg, var(--crimson) 0%, var(--crimson) var(--val), #34344a var(--val), #34344a 100%); }
+[data-theme="dark"] .login-modal .modal-content,
+[data-theme="dark"] .login-modal { background: #1a1a25; }
+
+/* Announcement badge */
+[data-theme="dark"] .bday-badge { background: linear-gradient(135deg, #2a2418, #1f1b12); color: #f3ead8; }
+[data-theme="dark"] .bday-badge::before { background: linear-gradient(120deg, transparent, rgba(255,255,255,0.12), transparent); }

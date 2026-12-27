@@ -61,7 +61,7 @@ function escapeHtml(str) {
       const desc = s.description ? `<p>${escapeHtml(s.description)}</p>` : '';
       const cta = s.booking_url
         ? `<a class="btn btn-hero" href="${escapeHtml(s.booking_url)}" target="_blank" rel="noopener">Book Your Ticket</a>`
-        : `<button class="btn btn-hero" disabled>Book Your Ticket - Opening Soon</button>`;
+        : ''; // no booking link yet → no button at all (no "Opening Soon" placeholder)
       return `
         <div class="carousel-item ${i === 0 ? 'active' : ''}">
           <div class="hero-slide kotha-slide" style="background-color:#110010;background-image:linear-gradient(135deg,#0f0f1a 0%,#2a0020 100%);">
@@ -1384,3 +1384,49 @@ document.addEventListener('DOMContentLoaded', function () {
 
   loadFeedbackWall();
 });
+
+/* ===== THEME TOGGLE (light / dark) =====
+   The initial theme is already applied by the inline script in <head>
+   (so there's no flash); this only wires up the switch. Once the visitor
+   clicks it, their choice is saved in localStorage 'epa_theme'; until then
+   the site keeps following the device's light/dark setting live. */
+(function () {
+  const root = document.documentElement;
+  const KEY = 'epa_theme';
+  const mq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+
+  function apply(theme) {
+    root.setAttribute('data-theme', theme);
+    root.setAttribute('data-bs-theme', theme);
+    const btn = document.getElementById('themeToggle');
+    if (btn) {
+      const dark = theme === 'dark';
+      btn.setAttribute('aria-checked', String(dark));
+      btn.title = dark ? 'Switch to light mode' : 'Switch to dark mode';
+    }
+  }
+
+  function saved() {
+    try { return localStorage.getItem(KEY); } catch (e) { return null; }
+  }
+
+  function init() {
+    apply(root.getAttribute('data-theme') === 'dark' ? 'dark' : 'light');
+    const btn = document.getElementById('themeToggle');
+    if (!btn) return;
+    btn.addEventListener('click', () => {
+      const next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      apply(next);
+      try { localStorage.setItem(KEY, next); } catch (e) {}
+    });
+  }
+
+  if (mq) {
+    const onChange = (e) => { if (!saved()) apply(e.matches ? 'dark' : 'light'); };
+    if (mq.addEventListener) mq.addEventListener('change', onChange);
+    else if (mq.addListener) mq.addListener(onChange);
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+})();
