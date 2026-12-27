@@ -1175,10 +1175,34 @@ document.addEventListener('DOMContentLoaded', function () {
       renderVideosPage();
     }
 
+    loadRatingSummary();
     lockWallHeight();
     // Web fonts (Permanent Marker, DM Sans) can finish loading after the
     // first measurement and change how tall the notes are, so measure again.
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(lockWallHeight);
+  }
+
+  // Overall rating under "Voices of Our Patrons". Hidden until at least
+  // RATING_SUMMARY_MIN ratings exist, so it never shows "5.0 from 1 patron".
+  const RATING_SUMMARY_MIN = 5;
+  async function loadRatingSummary() {
+    const el = document.getElementById('patronRating');
+    if (!el || !window.EpaStars) return;
+    try {
+      const res = await fetch(`${API}/feedback/rating-summary`);
+      if (!res.ok) return;
+      const { average, count } = await res.json();
+      if (average == null || !count || count < RATING_SUMMARY_MIN) { el.hidden = true; return; }
+      const shown = (Math.round(average * 10) / 10).toFixed(1);       // 4.6
+      const stars = Math.round(average * 4) / 4;                     // nearest quarter star
+      el.innerHTML =
+        `${EpaStars.html(stars)}` +
+        `<span class="patron-rating-score">${shown}<span class="patron-rating-out"> / 5</span></span>` +
+        `<span class="patron-rating-count">from ${count} patron rating${count === 1 ? '' : 's'}</span>`;
+      el.setAttribute('aria-label', `Rated ${shown} out of 5 by ${count} patrons`);
+      el.setAttribute('role', 'img');
+      el.hidden = false;
+    } catch { el.hidden = true; }
   }
 
   /* Keep the board the same size on every page. Each page's notes have

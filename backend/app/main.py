@@ -194,6 +194,22 @@ async def submit_feedback(payload: FeedbackCreate):
     result = await app.state.db.feedback.insert_one(doc)
     return _serialize(await app.state.db.feedback.find_one({"_id": result.inserted_id}))
 
+@app.get("/feedback/rating-summary", tags=["feedback"])
+async def feedback_rating_summary():
+    # Overall patron rating for the homepage: the average of every approved,
+    # rated feedback, written and video together (not just the 50 the wall
+    # loads). Unrated entries are ignored. The frontend decides when there
+    # are enough ratings to show it.
+    pipeline = [
+        {"$match": {"status": "approved", "rating": {"$ne": None}}},
+        {"$group": {"_id": None, "sum": {"$sum": "$rating"}, "count": {"$sum": 1}}},
+    ]
+    total, count = 0.0, 0
+    for coll in (app.state.db.feedback, app.state.db.video_feedback):
+        async for g in coll.aggregate(pipeline):
+            total += g["sum"]; count += g["count"]
+    return {"average": round(total / count, 2) if count else None, "count": count}
+
 @app.get("/feedback/approved", response_model=List[FeedbackPublicOut], tags=["feedback"])
 async def list_approved_feedback(limit: int = Query(default=10, le=50)):
     cursor = app.state.db.feedback.find({"status": "approved"}).sort("created_at", -1).limit(limit)
